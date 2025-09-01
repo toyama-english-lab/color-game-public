@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Voice Recognition Color Game</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background-color: #f0f0f0;
+      margin: 0;
+      padding: 50px;
+    }
+    #card {
+      width: 300px;
+      height: 200px;
+      margin: 20px auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      font-weight: bold;
+      color: white;
+      border-radius: 20px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+    #status {
+      margin-top: 20px;
+      font-size: 1.2rem;
+      color: #333;
+    }
+    button {
+      margin-top: 30px;
+      padding: 10px 20px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 8px;
+      background-color: #007bff;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #0056b3;
+    }
+  </style>
+</head>
+<body>
+  <h1>Say the Color!</h1>
+  <div id="card">Red</div>
+  <div id="status">Click start and say the color</div>
+  <button onclick="startRecognition()">🎤 Start</button>
+
+  <script>
+    const colors = ["Red", "Green", "Blue", "Yellow", "Purple", "Orange"];
+    let currentIndex = 0;
+    const card = document.getElementById("card");
+    const status = document.getElementById("status");
+
+    function updateCard() {
+      const color = colors[currentIndex];
+      card.textContent = color;
+      card.style.backgroundColor = color.toLowerCase();
+    }
+
+    function startRecognition() {
+      if (!('webkitSpeechRecognition' in window)) {
+        alert("Sorry, your browser doesn't support speech recognition.");
+        return;
+      }
+      const recognition = new webkitSpeechRecognition();
+      recognition.lang = "en-US";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.start();
+      status.textContent = "Listening...";
+
+      recognition.onresult = (event) => {
+        const spoken = event.results[0][0].transcript.trim().toLowerCase();
+        const expected = colors[currentIndex].toLowerCase();
+        if (spoken === expected) {
+          status.textContent = `✅ Correct! You said ${spoken}`;
+          currentIndex = (currentIndex + 1) % colors.length;
+          updateCard();
+        } else {
+          status.textContent = `❌ You said '${spoken}'. Try again.`;
+        }
+      };
+
+      recognition.onerror = (event) => {
+        status.textContent = "Error: " + event.error;
+      };
+    }
+
+    updateCard();
+  </script>
+</body>
+</html>
