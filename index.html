@@ -31,7 +31,7 @@
       color: #333;
     }
     button {
-      margin-top: 30px;
+      margin: 10px 5px;
       padding: 10px 20px;
       font-size: 1rem;
       border: none;
@@ -43,24 +43,69 @@
     button:hover {
       background-color: #0056b3;
     }
+    #progress-container {
+      width: 80%;
+      background-color: #ddd;
+      margin: 20px auto;
+      border-radius: 10px;
+      height: 20px;
+    }
+    #progress-bar {
+      width: 0%;
+      height: 100%;
+      background-color: #4caf50;
+      border-radius: 10px;
+      transition: width 0.3s;
+    }
+    #smiley {
+      font-size: 4rem;
+      display: none;
+      margin-top: 30px;
+    }
   </style>
 </head>
 <body>
   <h1>Say the Color!</h1>
+  <div>
+    <button onclick="setMode(true)">Strict Mode</button>
+    <button onclick="setMode(false)">Not So Strict Mode</button>
+  </div>
   <div id="card">Red</div>
-  <div id="status">Click start and say the color</div>
-  <button onclick="startRecognition()">🎤 Start</button>
+  <div id="status">Choose a mode to start</div>
+  <div id="progress-container">
+    <div id="progress-bar"></div>
+  </div>
+  <div id="smiley">😊</div>
 
   <script>
-    const colors = ["Red", "Green", "Blue", "Yellow", "Purple", "Orange"];
+    const colors = ["Red", "Green", "Blue", "Yellow", "Purple", "Orange", "Pink", "Brown", "Gray", "Cyan"];
     let currentIndex = 0;
     const card = document.getElementById("card");
     const status = document.getElementById("status");
+    const progressBar = document.getElementById("progress-bar");
+    const smiley = document.getElementById("smiley");
+    let strictMode = true;
+    let recognition;
+
+    function setMode(strict) {
+      strictMode = strict;
+      status.textContent = `Mode set to ${strict ? 'Strict' : 'Not So Strict'}! Speak the color...`;
+      updateCard();
+      startRecognition();
+    }
 
     function updateCard() {
+      if(currentIndex >= colors.length) {
+        card.style.display = 'none';
+        status.textContent = 'Round finished!';
+        progressBar.style.width = '100%';
+        smiley.style.display = 'block';
+        return;
+      }
       const color = colors[currentIndex];
       card.textContent = color;
       card.style.backgroundColor = color.toLowerCase();
+      progressBar.style.width = `${(currentIndex/colors.length)*100}%`;
     }
 
     function startRecognition() {
@@ -68,32 +113,45 @@
         alert("Sorry, your browser doesn't support speech recognition.");
         return;
       }
-      const recognition = new webkitSpeechRecognition();
+      recognition = new webkitSpeechRecognition();
       recognition.lang = "en-US";
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
-
       recognition.start();
       status.textContent = "Listening...";
 
       recognition.onresult = (event) => {
-        const spoken = event.results[0][0].transcript.trim().toLowerCase();
+        let spoken = event.results[0][0].transcript.trim().toLowerCase();
         const expected = colors[currentIndex].toLowerCase();
-        if (spoken === expected) {
-          status.textContent = `✅ Correct! You said ${spoken}`;
-          currentIndex = (currentIndex + 1) % colors.length;
+        let correct = false;
+
+        if(strictMode) {
+          correct = spoken === expected;
+        } else {
+          // Not so strict: allow small typos or extra words
+          correct = spoken.includes(expected);
+        }
+
+        if (correct) {
+          status.textContent = `✅ Correct! You said '${spoken}'`;
+          currentIndex++;
           updateCard();
+          if(currentIndex < colors.length) startRecognition();
         } else {
           status.textContent = `❌ You said '${spoken}'. Try again.`;
+          startRecognition();
         }
       };
 
       recognition.onerror = (event) => {
         status.textContent = "Error: " + event.error;
       };
-    }
 
-    updateCard();
+      recognition.onend = () => {
+        // Automatically restart listening if the round isn’t finished
+        if(currentIndex < colors.length) recognition.start();
+      };
+    }
   </script>
 </body>
 </html>
